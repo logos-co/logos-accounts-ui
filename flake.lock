@@ -2683,16 +2683,16 @@
     "logos-execution-zone_2": {
       "flake": false,
       "locked": {
-        "lastModified": 1795747177,
-        "narHash": "sha256-gL/YGVLdJdh9BvO5L/v7SQ68/pBSIqs3z8+e4RCF3XY=",
+        "lastModified": 1796042513,
+        "narHash": "sha256-mA9stV3aha0PIpnEsltpwwT9ccGvqa42kFpXbw1F0QU=",
         "owner": "logos-blockchain",
         "repo": "logos-execution-zone",
-        "rev": "a255b42c0fc80d1cb219454a3a1f5ec3b5d92115",
+        "rev": "347821138182b9daf09b5a8472ef003d959f51b2",
         "type": "github"
       },
       "original": {
         "owner": "logos-blockchain",
-        "ref": "v0.4.0",
+        "ref": "v0.4.1",
         "repo": "logos-execution-zone",
         "type": "github"
       }
