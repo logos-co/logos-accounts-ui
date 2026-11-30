@@ -24,7 +24,7 @@
     # program binaries from an artifacts/ directory it looks for above itself,
     # which the vendored crate lacks.
     logos-execution-zone = {
-      url = "github:logos-blockchain/logos-execution-zone/v0.4.0";
+      url = "github:logos-blockchain/logos-execution-zone/v0.4.1";
       flake = false;
     };
   };
@@ -59,7 +59,7 @@
           rustPlatform = pkgs.makeRustPlatform { cargo = rust; rustc = rust; };
         in rustPlatform.buildRustPackage {
           pname = "logos-account-core";
-          version = "0.4.0";
+          version = "0.4.1";
 
           # Never copy a local `target/` into the store: it is hundreds of MB of
           # build cache, and nix path: sources do not honour .gitignore.
