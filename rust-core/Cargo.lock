@@ -24,7 +24,7 @@ dependencies = [
 [[package]]
 name = "account-registry-client"
 version = "0.4.1"
-source = "git+https://github.com/logos-messaging/account-registry-lez?rev=f9a875206ca6609cf1a9ef15d8e657c83f9606d7#f9a875206ca6609cf1a9ef15d8e657c83f9606d7"
+source = "git+https://github.com/logos-messaging/account-registry-lez?tag=v0.4.1#daf3b1fe7290ed6b108ccbcd8d16dd158478c4ca"
 dependencies = [
  "account",
  "account-log",
@@ -43,7 +43,7 @@ dependencies = [
 [[package]]
 name = "account-registry-core"
 version = "0.4.2"
-source = "git+https://github.com/logos-messaging/account-registry-lez?rev=f9a875206ca6609cf1a9ef15d8e657c83f9606d7#f9a875206ca6609cf1a9ef15d8e657c83f9606d7"
+source = "git+https://github.com/logos-messaging/account-registry-lez?tag=v0.4.1#daf3b1fe7290ed6b108ccbcd8d16dd158478c4ca"
 dependencies = [
  "borsh",
  "lee_core",
