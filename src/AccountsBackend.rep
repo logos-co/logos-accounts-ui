@@ -34,7 +34,11 @@ class AccountsBackend
     // The token that relay is sent as its credentials, kept with its address;
     // empty for a relay that serves everyone.
     PROP(QString relayToken="" READONLY)
-    // An account relay is configured, so publishing can be sponsored.
+    // Relays can be looked up on libp2p service discovery, so a publish can
+    // be sponsored with no relay set.
+    PROP(bool relayDiscovery=false READONLY)
+    // An account relay is configured or can be looked up, so publishing can
+    // be sponsored.
     PROP(bool relayAvailable=false READONLY)
     // The relay pays for the next publish, not the LEZ wallet.
     PROP(bool sponsored=true READONLY)
@@ -109,6 +113,7 @@ class AccountsBackend
     // Who pays for the next publish: the relay, or the LEZ wallet.
     SLOT(void useRelay(bool on))
     // Publish through the relay at `multiaddr`, which ends in its peer id, or
+    // through one looked up at each publish if it is empty and relayDiscovery;
     // through none when it is empty, and remember it with `token`, sent as
     // its credentials unless empty.
     SLOT(void chooseRelay(QString multiaddr, QString token))

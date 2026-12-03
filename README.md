@@ -40,7 +40,14 @@ give the relay's libp2p address, ending in its peer id, such as
 it is reached through the **libp2p** module, and both are kept beside the vault
 for the next publish. Untick it to pay with your own funds, for example when
 the relay refuses or is down. `LOGOS_ACCOUNTS_RELAY` and
-`LOGOS_ACCOUNTS_RELAY_TOKEN` fill them in until a relay is saved. See
+`LOGOS_ACCOUNTS_RELAY_TOKEN` fill them in until a relay is saved.
+
+With `LOGOS_ACCOUNTS_BOOTSTRAP_PEERS` set, the address can stay empty: the app
+then looks relays up on libp2p service discovery, where relays advertise the
+registry they publish to, and asks up to three that serve anyone until one
+accepts. The variable names peers of that network, addresses like a relay's
+separated by commas. Anyone can advertise a relay, so one that was only looked
+up is never sent the token. See
 [account-registry-lez](https://github.com/logos-messaging/account-registry-lez#account-relay).
 
 Otherwise a publish is an `Append` transaction, and LEZ charges a fee for it, so the app

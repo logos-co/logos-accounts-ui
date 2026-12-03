@@ -9,6 +9,7 @@
 #include <QRegularExpression>
 #include <QSettings>
 #include <QStandardPaths>
+#include <QThread>
 #include <QTime>
 #include <QtGlobal>
 
@@ -116,6 +117,36 @@ bool relayInput(const QString &multiaddr, QString *peer, QString *address, QStri
     return true;
 }
 
+/// The peers in `LOGOS_ACCOUNTS_BOOTSTRAP_PEERS`, addresses like a relay's
+/// separated by commas, as libp2p's bootstrapNodes. One that does not read
+/// leaves `problem` set and none.
+QJsonArray bootstrapPeers(QString *problem)
+{
+    QJsonArray peers;
+    const QStringList given = qEnvironmentVariable("LOGOS_ACCOUNTS_BOOTSTRAP_PEERS")
+                                  .split(QLatin1Char(','), Qt::SkipEmptyParts);
+    for (const QString &entry : given) {
+        QString peer;
+        QString address;
+        QString unused;
+        if (!relayInput(entry, &peer, &address, &unused)) {
+            *problem = entry.trimmed()
+                       + QStringLiteral(" is not a libp2p TCP address ending in a peer id");
+            return {};
+        }
+        if (!peer.isEmpty())
+            peers.append(QJsonObject{{QStringLiteral("peerId"), peer},
+                                     {QStringLiteral("addrs"), QJsonArray{address}}});
+    }
+    return peers;
+}
+
+const int kRelayRequestMs = 15000;
+/// How many discovered relays one publish asks before giving up.
+const int kRelaysAsked = 3;
+/// Seconds before each lookup: a node that has just started knows no peer yet.
+const int kLookupWaits[] = {0, 2, 4, 8};
+
 } // namespace
 
 AccountsBackend::AccountsBackend()
@@ -153,7 +184,12 @@ AccountsBackend::AccountsBackend()
         } else {
             qCWarning(lcBackend).noquote() << "the account relay is off:" << problem;
         }
-        setRelayAvailable(!relay().isEmpty());
+        QString unread;
+        m_bootstrap = bootstrapPeers(&unread);
+        if (!unread.isEmpty())
+            qCWarning(lcBackend).noquote() << "relay discovery is off:" << unread;
+        setRelayDiscovery(!m_bootstrap.isEmpty());
+        setRelayAvailable(!relay().isEmpty() || relayDiscovery());
         setSponsored(relayAvailable());
         const QByteArray payerKey = qgetenv("LOGOS_ACCOUNTS_LEZ_PAYER_KEY");
         if (payerKey.isEmpty())
@@ -254,29 +290,93 @@ QByteArray AccountsBackend::sendToRelay(const QByteArray &request)
     QString problem;
     if (!relayInput(relay(), &peer, &address, &problem))
         return fail(problem);
-    if (peer.isEmpty())
+    if (peer.isEmpty() && !relayDiscovery())
         return fail(QStringLiteral("no account relay is set"));
     if (!m_contextReady)
         return fail(QStringLiteral("libp2p is not reachable yet"));
     if (!startLibp2p(&problem))
         return fail(problem);
 
+    bool accepted = false;
+    if (!peer.isEmpty())
+        return askRelay(peer, QJsonArray{address}, withToken(request), &accepted);
+
+    const QJsonArray relays = discoverRelays(&problem);
+    if (relays.isEmpty())
+        return fail(problem);
+    QByteArray answer;
+    for (qsizetype i = 0; i < relays.size() && i < kRelaysAsked && !accepted && !m_closing; ++i) {
+        const QJsonObject found = relays.at(i).toObject();
+        answer = askRelay(found.value(QStringLiteral("peerId")).toString(),
+                          found.value(QStringLiteral("addrs")).toArray(), request, &accepted);
+    }
+    return answer;
+}
+
+QByteArray AccountsBackend::askRelay(const QString &peer, const QJsonArray &addresses,
+                                     const QByteArray &request, bool *accepted)
+{
+    *accepted = false;
     const QJsonObject args{
         {QStringLiteral("peerId"), peer},
-        {QStringLiteral("multiaddrs"), QJsonArray{address}},
-        {QStringLiteral("proto"), QStringLiteral("/logos/accounts/relay/1.0.0")},
-        {QStringLiteral("requestB64"), QString::fromLatin1(withToken(request).toBase64())},
-        {QStringLiteral("timeoutMs"), 15000},
+        {QStringLiteral("multiaddrs"), addresses},
+        {QStringLiteral("proto"), QString::fromUtf8(logos_account_core_relay_protocol())},
+        {QStringLiteral("requestB64"), QString::fromLatin1(request.toBase64())},
+        {QStringLiteral("timeoutMs"), kRelayRequestMs},
     };
     const LogosResult sent = modules().libp2p_module.protocolRequest(compact(args));
     if (!sent.success) {
         const QString error = sent.error.toString();
-        return fail(error.isEmpty() ? QStringLiteral("the request did not go through") : error);
+        return compact({{QStringLiteral("ok"), false},
+                        {QStringLiteral("error"),
+                         error.isEmpty() ? QStringLiteral("the request did not go through") : error}})
+            .toUtf8();
     }
     const QByteArray reply = QByteArray::fromBase64(
         sent.value.toMap().value(QStringLiteral("responseB64")).toString().toLatin1());
+    *accepted = QJsonDocument::fromJson(reply).object().value(QStringLiteral("accepted")).toBool();
     return compact({{QStringLiteral("ok"), true}, {QStringLiteral("reply"), QString::fromUtf8(reply)}})
         .toUtf8();
+}
+
+QJsonArray AccountsBackend::discoverRelays(QString *problem)
+{
+    const QString service = QString::fromUtf8(logos_account_core_relay_protocol());
+    const LogosResult interested = modules().libp2p_module.discoRegisterInterest(service);
+    if (!interested.success) {
+        *problem = QStringLiteral("relays cannot be looked up: ") + interested.error.toString();
+        return {};
+    }
+    const QByteArray program = utf8(configuredRegistryProgram());
+    QString failure;
+    for (const int wait : kLookupWaits) {
+        for (int waited = 0; waited < wait * 10 && !m_closing; ++waited)
+            QThread::msleep(100);
+        if (m_closing)
+            break;
+        const LogosResult looked = modules().libp2p_module.discoLookup(service, QString());
+        if (!looked.success) {
+            failure = looked.error.toString();
+            continue;
+        }
+        failure.clear();
+        const QByteArray records = looked.value.typeId() == QMetaType::QString
+                                       ? looked.value.toString().toUtf8()
+                                       : QJsonDocument::fromVariant(looked.value)
+                                             .toJson(QJsonDocument::Compact);
+        const QJsonObject reply = takeReply(
+            logos_account_core_relay_candidates(program.constData(), records.constData()));
+        const QJsonArray relays = reply.value(QStringLiteral("relays")).toArray();
+        if (!relays.isEmpty())
+            return relays;
+        if (!reply.value(QStringLiteral("ok")).toBool())
+            failure = reply.value(QStringLiteral("error")).toString();
+    }
+    *problem = failure.isEmpty()
+                   ? QStringLiteral("no account relay for this registry was found; give one's address, "
+                                    "or publish with your own funds")
+                   : QStringLiteral("relays could not be looked up: ") + failure;
+    return {};
 }
 
 bool AccountsBackend::startLibp2p(QString *problem)
@@ -291,7 +391,8 @@ bool AccountsBackend::startLibp2p(QString *problem)
         {QStringLiteral("maxConnsPerPeer"), 1},
         {QStringLiteral("mountGossipsub"), false},
         {QStringLiteral("mountKad"), false},
-        {QStringLiteral("mountServiceDiscovery"), false},
+        {QStringLiteral("mountServiceDiscovery"), relayDiscovery()},
+        {QStringLiteral("bootstrapNodes"), m_bootstrap},
     };
     const LogosResult created = modules().libp2p_module.createNode(compact(config));
     // Another module made the node first, and runs it for us too.
@@ -761,7 +862,7 @@ void AccountsBackend::chooseRelay(QString multiaddr, QString token)
     }
     setRelay(multiaddr);
     setRelayToken(token);
-    setRelayAvailable(!multiaddr.isEmpty());
+    setRelayAvailable(!multiaddr.isEmpty() || relayDiscovery());
     emit succeeded(what);
 }
 

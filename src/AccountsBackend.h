@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QJsonArray>
 #include <QJsonObject>
 #include <QHash>
 #include <QString>
@@ -110,10 +111,19 @@ private:
     /// answer in `replyBuffer` until the next call. Gives up once closing.
     const char *answerOnOwnThread(QByteArray (AccountsBackend::*work)(const QByteArray &),
                                   const char *request, QByteArray &replyBuffer);
-    /// Sends one submission to the relay at `relay` over the libp2p module.
-    /// Runs on this object's thread. Replies as the library's relay sender
-    /// does.
+    /// Sends one submission to the relay at `relay` over the libp2p module,
+    /// or with none set to the relays discovery finds, one after another
+    /// until one accepts it. Runs on this object's thread. Replies as the
+    /// library's relay sender does.
     QByteArray sendToRelay(const QByteArray &request);
+    /// Sends `request` to the relay `peer` at `addresses`. Replies as
+    /// sendToRelay does, and says whether the relay accepted.
+    QByteArray askRelay(const QString &peer, const QJsonArray &addresses, const QByteArray &request,
+                        bool *accepted);
+    /// The relays for this registry that libp2p service discovery finds
+    /// through the bootstrap peers, each {peerId, addrs}, or none with
+    /// `problem` set.
+    QJsonArray discoverRelays(QString *problem);
     /// `request` with `relayToken` as its credentials, or as it is when the
     /// relay serves everyone.
     QByteArray withToken(const QByteArray &request) const;
@@ -145,6 +155,8 @@ private:
     QByteArray m_submitReply;
     /// The last relay reply, which the library reads before the next call.
     QByteArray m_relayReply;
+    /// The peers relays are looked up through, each {peerId, addrs}.
+    QJsonArray m_bootstrap;
     bool m_libp2pStarted = false;
     /// Why the one start libp2p gets failed, if it did.
     QString m_libp2pProblem;

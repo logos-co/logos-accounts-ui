@@ -28,7 +28,9 @@ use zeroize::{Zeroize, Zeroizing};
 
 use crate::json;
 use crate::manager::{parse_address, AccountCore, CoreError};
-use crate::store::{Store, DEFAULT_REGISTRY_PROGRAM, DEFAULT_SEQUENCER_URL};
+use crate::store::{
+    relay_candidates, Store, DEFAULT_REGISTRY_PROGRAM, DEFAULT_SEQUENCER_URL, RELAY_PROTOCOL,
+};
 use crate::vault::VaultError;
 
 /// The opaque handle C holds.
@@ -40,6 +42,39 @@ static DEFAULT_SEQUENCER_URL_C: LazyLock<CString> =
     LazyLock::new(|| CString::new(DEFAULT_SEQUENCER_URL).expect("no NUL"));
 static DEFAULT_REGISTRY_PROGRAM_C: LazyLock<CString> =
     LazyLock::new(|| CString::new(DEFAULT_REGISTRY_PROGRAM).expect("no NUL"));
+
+static RELAY_PROTOCOL_C: LazyLock<CString> =
+    LazyLock::new(|| CString::new(RELAY_PROTOCOL).expect("no NUL"));
+
+/// The libp2p protocol an account relay is sent a submission on, and the
+/// service relays advertise. Static, so the caller must not free it.
+#[no_mangle]
+pub extern "C" fn logos_account_core_relay_protocol() -> *const c_char {
+    RELAY_PROTOCOL_C.as_ptr()
+}
+
+/// The relays for the registry `program` that serve anyone, among
+/// `records_json`, libp2p's answer to a lookup of the relay protocol; see
+/// `include/account_core.h`. Needs no handle, so it is safe to call while a
+/// publish holds one.
+#[no_mangle]
+pub extern "C" fn logos_account_core_relay_candidates(
+    program: *const c_char,
+    records_json: *const c_char,
+) -> *mut c_char {
+    let (Some(program), Some(records)) = (str_arg(program), str_arg(records_json)) else {
+        return failed("a missing argument");
+    };
+    let outcome = panic::catch_unwind(|| {
+        let records: Value = serde_json::from_str(records).map_err(|e| e.to_string())?;
+        relay_candidates(program, &records).map_err(|e| e.to_string())
+    });
+    match outcome {
+        Ok(Ok(relays)) => render(json!({ "ok": true, "relays": relays })),
+        Ok(Err(error)) => failed(&error),
+        Err(_) => failed("the account core panicked"),
+    }
+}
 
 /// The LEZ sequencer this app reads from when nothing else says otherwise.
 /// Static, so the caller must not free it.
@@ -557,6 +592,49 @@ mod tests {
             c("memory").as_ptr(),
             c("").as_ptr(),
         )
+    }
+
+    #[test]
+    fn the_relays_that_serve_anyone_are_read_out_of_a_lookup() {
+        use account_registry_client::relay::service_data;
+        use base64::{engine::general_purpose::STANDARD, Engine as _};
+
+        let registry = DEFAULT_REGISTRY_PROGRAM.parse().unwrap();
+        let record = |peer: &str, kind: &str| {
+            json!({
+                "peerId": peer,
+                "addrs": ["/ip4/203.0.113.7/tcp/9010"],
+                "services": [{
+                    "id": RELAY_PROTOCOL,
+                    "data": STANDARD.encode(service_data(&registry, &[kind]).unwrap()),
+                }],
+            })
+        };
+        let records = json!([record("open", ""), record("closed", "token")]).to_string();
+        let reply = call(logos_account_core_relay_candidates(
+            c(DEFAULT_REGISTRY_PROGRAM).as_ptr(),
+            c(&records).as_ptr(),
+        ));
+        assert_eq!(
+            reply,
+            json!({
+                "ok": true,
+                "relays": [{ "peerId": "open", "addrs": ["/ip4/203.0.113.7/tcp/9010"] }],
+            })
+        );
+
+        let (program, other) = (c(DEFAULT_REGISTRY_PROGRAM), c("not a program"));
+        for (program, records) in [
+            (std::ptr::null(), c("[]")),
+            (program.as_ptr(), c("not JSON")),
+            (other.as_ptr(), c("[]")),
+        ] {
+            let reply = call(logos_account_core_relay_candidates(
+                program,
+                records.as_ptr(),
+            ));
+            assert_eq!(reply["ok"], false);
+        }
     }
 
     /// The three properties at the top of this file, on the path that is

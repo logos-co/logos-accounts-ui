@@ -24,7 +24,7 @@ dependencies = [
 [[package]]
 name = "account-registry-client"
 version = "0.4.1"
-source = "git+https://github.com/logos-messaging/account-registry-lez?tag=v0.4.1#daf3b1fe7290ed6b108ccbcd8d16dd158478c4ca"
+source = "git+https://github.com/logos-messaging/account-registry-lez?rev=ed8b36cd5e58ab6f369a14e1f1af12795cd13412#ed8b36cd5e58ab6f369a14e1f1af12795cd13412"
 dependencies = [
  "account",
  "account-log",
@@ -35,6 +35,7 @@ dependencies = [
  "lee",
  "serde",
  "serde_json",
+ "sha2",
  "thiserror 2.0.20",
  "ureq",
  "url",
@@ -43,7 +44,7 @@ dependencies = [
 [[package]]
 name = "account-registry-core"
 version = "0.4.2"
-source = "git+https://github.com/logos-messaging/account-registry-lez?tag=v0.4.1#daf3b1fe7290ed6b108ccbcd8d16dd158478c4ca"
+source = "git+https://github.com/logos-messaging/account-registry-lez?rev=ed8b36cd5e58ab6f369a14e1f1af12795cd13412#ed8b36cd5e58ab6f369a14e1f1af12795cd13412"
 dependencies = [
  "borsh",
  "lee_core",
@@ -1946,6 +1947,7 @@ dependencies = [
  "account",
  "account-log",
  "account-registry-client",
+ "base64 0.22.1",
  "eth-keystore",
  "hex",
  "rand 0.8.8",

@@ -22,7 +22,7 @@ crate-type = ["staticlib", "rlib"]
 account = { git = "https://github.com/logos-messaging/libchat", rev = "80124073090287fedc4172a492f9447ffad1782f" }
 account-log = { git = "https://github.com/logos-messaging/libchat", rev = "80124073090287fedc4172a492f9447ffad1782f" }
 # account and account-log above must match the libchat source and revision it pins.
-account-registry-client = { git = "https://github.com/logos-messaging/account-registry-lez", tag = "v0.4.1" }
+account-registry-client = { git = "https://github.com/logos-messaging/account-registry-lez", rev = "ed8b36cd5e58ab6f369a14e1f1af12795cd13412" }
 eth-keystore = "0.5"
 hex = "0.4"
 rand = "0.8"
@@ -34,4 +34,5 @@ ureq = { version = "3", default-features = false, features = ["rustls"] }
 zeroize = { version = "1", features = ["serde"] }
 
 [dev-dependencies]
+base64 = "0.22"
 tempfile = "3"
