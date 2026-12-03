@@ -67,8 +67,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          importpath="$(nix eval --impure --raw --expr \
-            '(builtins.getFlake (toString ./.)).inputs.logos-module-builder.inputs.logos-design-system.outPath')/src/qml"
+          # The view runs on the design system its Basecamp links, so it is
+          # linted against the one the oldest Basecamp it supports pins: a
+          # control a newer design system added fails here.
+          basecamp="github:logos-co/logos-basecamp/0.4.0"
+          locked="$(nix flake metadata --json "$basecamp" \
+            | jq -r '.locks.nodes[.locks.nodes.root.inputs["logos-design-system"]].locked | "github:\(.owner)/\(.repo)/\(.rev)"')"
+          importpath="$(nix flake prefetch --json "$locked" | jq -r .storePath)/src/qml"
           if [ ! -d "$importpath/Logos/Theme" ]; then
             echo "No Logos/Theme under $importpath" >&2
             exit 1

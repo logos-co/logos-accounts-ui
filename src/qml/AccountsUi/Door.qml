@@ -15,7 +15,7 @@ Rectangle {
     signal triggered()
 
     id: root
-    implicitHeight: column.implicitHeight + 40
+    implicitHeight: column.implicitHeight + 2 * Theme.spacing.xlarge
     color: Theme.palette.backgroundMuted
     border.width: 1
     border.color: root.primary ? Theme.palette.overlayOrange : Theme.palette.borderSubtle
@@ -24,7 +24,7 @@ Rectangle {
     ColumnLayout {
         id: column
         anchors.fill: parent
-        anchors.margins: 20
+        anchors.margins: Theme.spacing.xlarge
         spacing: Theme.spacing.small
 
         LogosText {

@@ -13,22 +13,15 @@ Panel {
     property var store: null
 
     id: root
-    padding: 14
-    horizontalPadding: 18
+    padding: Theme.spacing.medium
+    horizontalPadding: Theme.spacing.large
     spacing: Theme.spacing.small
 
-    RowLayout {
+    SectionHeader {
         Layout.fillWidth: true
-        spacing: 10
+        title: qsTr("Other contexts")
 
-        LogosText {
-            text: qsTr("Other contexts")
-            textFormat: Text.PlainText
-            font.pixelSize: Theme.typography.subtitleText
-            font.weight: Theme.typography.weightBold
-        }
         Badge { text: qsTr("Read only") }
-        Item { Layout.fillWidth: true }
     }
 
     HelpText {
@@ -54,13 +47,13 @@ Panel {
                 RowLayout {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 40
-                    spacing: 10
+                    spacing: Theme.spacing.medium
 
                     LogosText {
                         text: Fmt.index(entry.modelData.index)
                         textFormat: Text.PlainText
                         font.family: Theme.typography.mono
-                        font.pixelSize: 11
+                        font.pixelSize: Theme.typography.secondaryText
                         color: Theme.palette.textTertiary
                     }
                     ContextChip {

@@ -20,13 +20,20 @@ ColumnLayout {
         color: Theme.palette.borderSubtle
     }
 
-    RowLayout {
+    // Wrapping where the section is narrow.
+    Flow {
         id: row
         Layout.fillWidth: true
-        spacing: 10
+        spacing: Theme.spacing.medium
 
-        Eyebrow { label: root.label }
+        Eyebrow {
+            // Centred on the chip beside it.
+            height: Math.max(implicitHeight, chip.implicitHeight)
+            verticalAlignment: Text.AlignVCenter
+            label: root.label
+        }
         ContextChip {
+            id: chip
             visible: root.context !== ""
             text: root.context
         }

@@ -1,29 +1,29 @@
 import QtQuick
+import QtQuick.Controls
 import QtQuick.Layouts
 
 import Logos.Theme
 import Logos.Controls
 
-// A modal panel over the screen, built here rather than taken from the design
-// system: everything this app draws that a dialog would give it is one column
-// of content and two buttons, and a hand-built one has no API surface to be
-// wrong about.
-//
-// The scrim covers the plugin area only, and swallows every click behind it.
-// The keyboard is kept off the page behind by whoever lays the sheet over it.
+// A modal sheet over the screen: one column of content, Cancel and a confirm.
+// Centred beside a page wider than a phone's; across the bottom on a phone,
+// where it closes when dragged down, as a press outside closes it.
 //
 // A sheet that makes a backend call stays up until the call lands, and says
 // beside its buttons why it did not: the person can fix what they typed rather
-// than find the failure somewhere else once the sheet has gone.
-FocusScope {
-    property string title: ""
+// than find the failure somewhere else once the sheet has gone. Nothing closes
+// it while the call runs, so its outcome has somewhere to show.
+//
+// A sheet fills itself in with its own prepare(), called after open(): not
+// reset(), which a Dialog already has as a signal.
+LogosDialog {
     property string confirmText: qsTr("Confirm")
     property bool confirmEnabled: true
     // False where there is nothing to decide: a sheet that only shows a result
     // has one way out, and it is not a cancellation.
     property bool cancellable: true
     property real sheetWidth: 560
-    default property alias content: body.data
+    default property alias content: contentColumn.data
 
     // The backend whose `succeeded` and `failed` answer `send`.
     property var backend: null
@@ -44,38 +44,61 @@ FocusScope {
     property bool destructive: false
 
     signal confirmed()
+    // Cancel, Escape, a press outside or, on a phone, a drag down.
     signal cancelled()
     // The call named in `send` succeeded.
     signal landed()
 
     id: root
-    anchors.fill: parent
-    visible: false
+    preferredWidth: sheetWidth
+    focus: true
+    // While a call runs nothing closes it; a sheet with nothing to decide
+    // closes on Escape alone.
+    closePolicy: root.awaiting !== "" ? Popup.NoAutoClose
+               : root.cancellable ? Popup.CloseOnEscape | Popup.CloseOnPressOutside
+               : Popup.CloseOnEscape
 
-    function open() {
+    QtObject {
+        id: d
+        // Whether the sheet held the focus as it closed: one opened over it
+        // has the focus, and keeps it.
+        property bool holding: false
+    }
+
+    onAboutToShow: {
         problem = ""
         awaiting = ""
-        returnFocus = root.Window.activeFocusItem
-        visible = true
-        takeFocus()
+        returnFocus = root.parent && root.parent.Window.window ? root.parent.Window.window.activeFocusItem : null
     }
-
-    function close() {
+    onOpened: takeFocus()
+    onAboutToHide: d.holding = root.activeFocus
+    onClosed: {
         awaiting = ""
-        // A sheet opened over this one has the focus, and keeps it.
-        const holding = root.activeFocus
-        visible = false
-        if (holding && returnFocus && returnFocus.visible && returnFocus.enabled)
+        if (d.holding && returnFocus && returnFocus.visible && returnFocus.enabled)
             returnFocus.forceActiveFocus()
-        else if (holding)
+        else if (d.holding && root.parent)
             root.parent.forceActiveFocus()
+        d.holding = false
         returnFocus = null
     }
+    // Escape, a press outside and a drag down reject the dialog.
+    onRejected: cancelled()
 
-    // The field, or else the first control: not the scope, whose focus would
-    // go back to whichever button last had it.
+    // The field, or else the sheet's first control, or else Cancel: never
+    // something behind it, and never the confirm, which a Return presses.
     function takeFocus() {
-        (root.input ? root.input : head.nextItemInFocusChain(true)).forceActiveFocus()
+        if (root.input) {
+            root.input.forceActiveFocus()
+            return
+        }
+        let first = contentColumn.nextItemInFocusChain(true)
+        for (let p = first; p; p = p.parent) {
+            if (p === body) {
+                first.forceActiveFocus()
+                return
+            }
+        }
+        (cancelButton.visible ? cancelButton : confirmButton).forceActiveFocus()
     }
 
     // Say which backend call the confirm just made, before making it.
@@ -112,119 +135,57 @@ FocusScope {
         }
     }
 
-    // A call once made runs to its end, so nothing closes the sheet while it
-    // does: its outcome would land with nothing left to show it.
-    Keys.onEscapePressed: if (root.awaiting === "") root.cancelled()
-    // A field takes Return first; anywhere else in the sheet it confirms.
-    Keys.onReturnPressed: if (!root.destructive) root.submit()
-    Keys.onEnterPressed: if (!root.destructive) root.submit()
+    body: ColumnLayout {
+        spacing: Theme.spacing.medium
 
-    // Tab past the last control, or Shift+Tab past the first, lands on one of
-    // these and goes round to the other end. A window embedded in a host does
-    // not wrap its tab chain: it hands the focus to the host instead.
-    Item {
-        id: head
-        activeFocusOnTab: true
-        onActiveFocusChanged: if (activeFocus) tail.nextItemInFocusChain(false).forceActiveFocus(Qt.BacktabFocusReason)
-    }
-
-    Rectangle {
-        anchors.fill: parent
-        color: Theme.palette.scrim
-
-        MouseArea {
-            anchors.fill: parent
-            // Nothing behind a sheet is clickable while it is up, and a sheet
-            // with nothing to cancel is not closed by a click that missed it.
-            onClicked: if (root.cancellable && root.awaiting === "") root.cancelled()
-        }
-    }
-
-    Rectangle {
-        id: panel
-        anchors.centerIn: parent
-        width: Math.min(root.sheetWidth, root.width - 48)
-        implicitHeight: column.implicitHeight + 32
-        color: Theme.palette.backgroundSecondary
-        border.width: 1
-        border.color: Theme.palette.border
-        radius: Theme.spacing.radiusLarge
-
-        // Clicks on the sheet itself must not reach the scrim behind it.
-        MouseArea { anchors.fill: parent }
+        // A field takes Return first; anywhere else in the sheet it confirms.
+        Keys.onReturnPressed: if (!root.destructive) root.submit()
+        Keys.onEnterPressed: if (!root.destructive) root.submit()
 
         ColumnLayout {
-            id: column
-            anchors.fill: parent
-            anchors.margins: 16
+            id: contentColumn
+            Layout.fillWidth: true
             spacing: Theme.spacing.medium
+        }
 
-            LogosText {
-                Layout.fillWidth: true
-                text: root.title
-                textFormat: Text.PlainText
-                wrapMode: Text.Wrap
-                font.pixelSize: Theme.typography.subtitleText
-                font.weight: Theme.typography.weightBold
-                color: Theme.palette.text
-            }
+        HelpText {
+            objectName: root.objectName + "Problem"
+            Layout.fillWidth: true
+            visible: root.problem !== ""
+            body: root.problem
+            color: Theme.palette.error
+        }
 
-            ColumnLayout {
-                id: body
-                Layout.fillWidth: true
-                spacing: Theme.spacing.medium
-            }
-
-            HelpText {
-                objectName: root.objectName + "Problem"
-                Layout.fillWidth: true
-                visible: root.problem !== ""
-                body: root.problem
-                color: Theme.palette.error
-            }
-
-            // Most calls answer at once, and a line that flashed for those
-            // would read as something going wrong.
-            Timer {
-                id: slow
-                interval: 400
-                running: root.awaiting !== ""
-            }
-            HelpText {
-                Layout.fillWidth: true
-                visible: root.awaiting !== "" && !slow.running
-                body: root.awaitingText
-            }
-
-            RowLayout {
-                Layout.fillWidth: true
-                Layout.topMargin: Theme.spacing.tiny
-                spacing: Theme.spacing.small
-
-                LogosButton {
-                    objectName: root.objectName + "Cancel"
-                    visible: root.cancellable
-                    enabled: root.awaiting === ""
-                    text: qsTr("Cancel")
-                    onClicked: root.cancelled()
-                }
-                Item { Layout.fillWidth: true }
-                LogosButton {
-                    // Every sheet is instantiated at once and only one is
-                    // visible, so a driver looking for a confirm button finds
-                    // six. Each is named after the sheet that owns it.
-                    objectName: root.objectName + "Confirm"
-                    text: root.awaiting !== "" ? qsTr("Working") : root.confirmText
-                    enabled: root.confirmEnabled && root.awaiting === ""
-                    onClicked: root.submit()
-                }
-            }
+        // Most calls answer at once, and a line that flashed for those would
+        // read as something going wrong.
+        Timer {
+            id: slow
+            interval: 400
+            running: root.awaiting !== ""
+        }
+        HelpText {
+            Layout.fillWidth: true
+            visible: root.awaiting !== "" && !slow.running
+            body: root.awaitingText
         }
     }
 
-    Item {
-        id: tail
-        activeFocusOnTab: true
-        onActiveFocusChanged: if (activeFocus) head.nextItemInFocusChain(true).forceActiveFocus(Qt.TabFocusReason)
+    leftActions: LogosButton {
+        id: cancelButton
+        objectName: root.objectName + "Cancel"
+        visible: root.cancellable
+        enabled: root.awaiting === ""
+        text: qsTr("Cancel")
+        onClicked: root.cancelled()
+    }
+    rightActions: LogosButton {
+        id: confirmButton
+        // Every sheet is instantiated at once and only one is visible, so a
+        // driver looking for a confirm button finds six. Each is named after
+        // the sheet that owns it.
+        objectName: root.objectName + "Confirm"
+        text: root.awaiting !== "" ? qsTr("Working") : root.confirmText
+        enabled: root.confirmEnabled && root.awaiting === ""
+        onClicked: root.submit()
     }
 }

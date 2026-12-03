@@ -3,10 +3,12 @@ import QtQuick.Layouts
 
 import Logos.Theme
 import Logos.Controls
+import Logos.Layouts
 
 // What the next publish will send, and the two things that can be done with
-// it. One update, so one button.
-RowLayout {
+// it: beside it while there is room, under it once there isn't. One update,
+// so one button.
+LogosItemLayout {
     property var store: null
 
     signal publishRequested()
@@ -17,8 +19,7 @@ RowLayout {
     readonly property int count: store.pending.length
 
     ColumnLayout {
-        Layout.fillWidth: true
-        spacing: 2
+        spacing: Theme.spacing.tiny
 
         LogosText {
             text: root.count === 0
@@ -39,20 +40,26 @@ RowLayout {
         }
     }
 
-    LogosButton {
-        objectName: "discardButton"
-        text: qsTr("Discard")
-        enabled: root.count > 0 && !root.store.busy
-        onClicked: root.store.backend.discardPending()
-    }
-
-    LogosButton {
-        // Named apart from the publish sheet's own confirm button, which
-        // carries the same word.
-        objectName: "publishButton"
-        text: qsTr("Publish")
-        variant: root.count > 0 ? LogosButton.Variant.Primary : LogosButton.Variant.Secondary
-        enabled: root.count > 0 && !root.store.busy
-        onClicked: root.publishRequested()
+    meta: LogosButtonRow {
+        Layout.fillWidth: true
+        stackOnPhone: false
+        alignment: Qt.AlignRight
+        rightActions: [
+            LogosButton {
+                objectName: "discardButton"
+                text: qsTr("Discard")
+                enabled: root.count > 0 && !root.store.busy
+                onClicked: root.store.backend.discardPending()
+            },
+            LogosButton {
+                // Named apart from the publish sheet's own confirm button, which
+                // carries the same word.
+                objectName: "publishButton"
+                text: qsTr("Publish")
+                variant: root.count > 0 ? LogosButton.Variant.Primary : LogosButton.Variant.Secondary
+                enabled: root.count > 0 && !root.store.busy
+                onClicked: root.publishRequested()
+            }
+        ]
     }
 }

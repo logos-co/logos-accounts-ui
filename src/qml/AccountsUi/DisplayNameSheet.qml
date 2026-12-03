@@ -31,7 +31,7 @@ Sheet {
     readonly property bool reverting: root.store.renaming && root.name === root.store.publishedName
     readonly property int cost: root.store.costs.displayName + root.bytes
 
-    function reset() {
+    function prepare() {
         field.text = root.store.displayName
     }
 

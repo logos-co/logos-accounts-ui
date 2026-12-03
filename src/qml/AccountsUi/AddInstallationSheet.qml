@@ -33,7 +33,7 @@ Sheet {
         return -1
     }
 
-    function reset() {
+    function prepare() {
         field.text = ""
     }
 

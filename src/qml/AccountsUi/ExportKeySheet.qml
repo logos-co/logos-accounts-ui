@@ -17,7 +17,7 @@ Sheet {
     backend: root.store.backend
     input: root.store.isProtected ? password.field : null
 
-    function reset() {
+    function prepare() {
         password.text = ""
     }
 

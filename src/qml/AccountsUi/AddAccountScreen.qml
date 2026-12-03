@@ -4,6 +4,7 @@ import QtQuick.Layouts
 
 import Logos.Theme
 import Logos.Controls
+import Logos.Layouts
 
 // The three ways an account gets onto this screen, side by side: make a key,
 // take custody of one made elsewhere, or take an address and only read it.
@@ -19,15 +20,15 @@ LogosScrollView {
     // Taller than the screen, the panel scrolls rather than lose its ends.
     // The range is the panel's alone: one that reads the view's size is a
     // binding loop.
-    contentHeight: panel.implicitHeight + 48
+    contentHeight: panel.implicitHeight + 2 * Theme.spacing.xlarge
 
     Panel {
         id: panel
         x: (parent.width - width) / 2
-        y: Math.max(24, (root.availableHeight - height) / 2)
-        width: Math.min(1040, parent.width - 48)
-        padding: Theme.spacing.xxlarge
-        horizontalPadding: Theme.spacing.xxlarge
+        y: Math.max(Theme.spacing.xlarge, (root.availableHeight - height) / 2)
+        width: Math.min(1040, parent.width - 2 * Theme.pageMargin(parent.width))
+        padding: Theme.pageMargin(width)
+        horizontalPadding: Theme.pageMargin(width)
         spacing: Theme.spacing.medium
 
         LogosText {
@@ -47,19 +48,19 @@ LogosScrollView {
             color: Theme.palette.textSecondary
         }
 
-        RowLayout {
+        // Three across while each keeps a readable width, otherwise one above
+        // the other. Side by side they share a height, so the titles share a
+        // baseline and the buttons another.
+        LogosCardGrid {
             Layout.fillWidth: true
             Layout.topMargin: Theme.spacing.medium
+            maximumColumns: 3
+            minimumCellWidth: 220
+            maximumWidth: Number.POSITIVE_INFINITY
             spacing: Theme.spacing.large
 
-            // The three bodies differ in length, so the titles share a
-            // baseline and the buttons another only while the cards share a
-            // height.
             Door {
                 objectName: "createAccountDoor"
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                Layout.preferredWidth: 1
                 primary: true
                 title: qsTr("Create an account")
                 body: qsTr("Makes a signing key on this computer. Its public half becomes the address, and every change to the account is signed with it.")
@@ -69,9 +70,6 @@ LogosScrollView {
 
             Door {
                 objectName: "importAccountDoor"
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                Layout.preferredWidth: 1
                 title: qsTr("Import an account")
                 body: qsTr("Paste the 32-byte secret key of an account made elsewhere. Two modules holding one key can split its log, so hand an account over rather than sharing it.")
                 action: qsTr("Import an account")
@@ -80,9 +78,6 @@ LogosScrollView {
 
             Door {
                 objectName: "observeAccountDoor"
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                Layout.preferredWidth: 1
                 title: qsTr("Observe an account")
                 body: qsTr("Paste an address. The log served under it is fetched, verified against that address, and shown read only. Takes no key, and sends none.")
                 action: qsTr("Observe an account")
@@ -90,12 +85,10 @@ LogosScrollView {
             }
         }
 
-        RowLayout {
+        LogosButtonRow {
             Layout.fillWidth: true
             visible: root.canCancel
-
-            Item { Layout.fillWidth: true }
-            LogosButton {
+            rightActions: LogosButton {
                 text: qsTr("Back")
                 onClicked: root.cancelled()
             }

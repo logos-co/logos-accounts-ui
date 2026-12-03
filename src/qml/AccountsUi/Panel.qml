@@ -8,7 +8,7 @@ Rectangle {
     default property alias content: body.data
     property alias spacing: body.spacing
     property real padding: Theme.spacing.large
-    property real horizontalPadding: 20
+    property real horizontalPadding: Theme.spacing.large
 
     id: root
     color: Theme.palette.backgroundSecondary

@@ -49,9 +49,12 @@ class Inspector {
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // Evaluate a QML expression in AccountsView's root scope, where the ids the
-// view declares -- store, view, and each sheet -- are all visible.
+// view declares -- store, view, and each sheet -- are all visible. Basecamp's
+// engine root is its own shell, so the expression goes to the view's object.
+let viewId = null;
 async function evalq(insp, expr) {
-  const r = await insp.send("evaluate", { expression: expr });
+  if (!viewId) viewId = await findOne(insp, "accountsView");
+  const r = await insp.send("evaluate", { expression: expr, objectId: viewId });
   if (r.error) throw new Error(`eval(${expr}): ${r.error}`);
   return r.result;
 }
