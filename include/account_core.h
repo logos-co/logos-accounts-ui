@@ -86,6 +86,23 @@ void logos_account_core_set_relay_sender(LogosAccountCore *core, logos_account_c
 // does. Safe on NULL.
 void logos_account_core_set_sponsored(LogosAccountCore *core, bool on);
 
+// The libp2p protocol an account relay is sent a submission on, which is also
+// the service relays advertise on libp2p service discovery. Static: do not
+// free it.
+const char *logos_account_core_relay_protocol(void);
+
+// The relays for the registry `program` (base58) among `records_json`, the
+// array libp2p answers a service discovery lookup of the relay protocol with,
+// [{"peerId":…,"addrs":[…],"services":[{"id":…,"data":base64}]}]:
+//
+//   {"ok":true,"relays":[{"peerId":…,"addrs":[…]}]}
+//
+// Only relays that serve anyone are listed, eight at most. Anyone can advertise
+// one, so send a relay found this way no credentials. Takes no handle, and may
+// be called from the relay sender. Release the reply with
+// logos_account_core_string_free.
+char *logos_account_core_relay_candidates(const char *program, const char *records_json);
+
 // Sends one registry write. Called from the thread a publish runs on, with
 //
 //   {"program":hex,"account":hex,"instruction":hex,"gasLimit":n}

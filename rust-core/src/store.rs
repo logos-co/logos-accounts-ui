@@ -23,12 +23,12 @@ use std::time::{Duration, Instant};
 
 use account::{AccountProvider, AccountPublisher};
 use account_log::{AccountAddr, SignedAccountLog, MAX_PAYLOAD_BYTES};
-use account_registry_client::relay::{RelayAuth, RelayReply, RelayRequest};
+use account_registry_client::relay::{self, RelayAuth, RelayReply, RelayRequest};
 use account_registry_client::{
     AccountId, LezAccountRegError, PublicAccountSecret, Registry, PUBLISH_TIMEOUT,
 };
 use serde::Deserialize;
-use serde_json::json;
+use serde_json::{json, Value};
 use thiserror::Error;
 
 /// The public LEZ testnet sequencer, used unless the caller names another.
@@ -430,6 +430,23 @@ impl AccountPublisher for MemoryStore {
         }
         Ok(())
     }
+}
+
+/// The service account relays advertise on libp2p service discovery, which is
+/// also the protocol they are sent a submission on.
+pub const RELAY_PROTOCOL: &str = relay::PROTOCOL;
+
+/// The relays for the registry `program` (base58) that serve anyone, among
+/// `records`, what libp2p answered a lookup of [`RELAY_PROTOCOL`] with. Each is
+/// `{"peerId":…,"addrs":[…]}`. An advertisement is anyone's to make, so a relay
+/// found here is sent no credentials.
+pub fn relay_candidates(program: &str, records: &Value) -> Result<Value, StoreError> {
+    let program = program.trim();
+    let registry = program
+        .parse::<AccountId>()
+        .map_err(|_| StoreError::NotConfigured(format!("{program} is not a LEZ account id")))?;
+    let found = relay::candidates(records, &registry, &RelayAuth::default().kind);
+    Ok(serde_json::to_value(found).expect("candidates are plain JSON"))
 }
 
 /// Hands `log` to `relay` and waits until the chain holds it.

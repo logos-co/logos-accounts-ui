@@ -20,7 +20,8 @@ Sheet {
     confirmEnabled: root.nothingLeft
                     || (root.store.pending.length > 0 && !root.store.busy
                         && root.store.storeProblem === ""
-                        && (!root.sponsoredHere || root.relayText !== ""))
+                        && (!root.sponsoredHere || root.relayText !== ""
+                            || root.store.backend.relayDiscovery))
     cancellable: !root.nothingLeft
     awaitingText: root.sponsoredHere
                   ? qsTr("Publishing through the relay. A publish cannot be stopped once sent, and the update can take a few minutes to appear.")
@@ -174,7 +175,9 @@ Sheet {
             label: qsTr("Relay address")
             mono: true
             placeholderText: "/ip4/203.0.113.7/tcp/9010/p2p/16Uiu2HAm\u2026"
-            help: qsTr("The relay's libp2p address, ending in its peer id, from whoever runs it. Kept for the next publish.")
+            help: root.store.backend.relayDiscovery
+                  ? qsTr("The relay's libp2p address, ending in its peer id, from whoever runs it. Left empty, a relay that serves anyone is looked up on the network.")
+                  : qsTr("The relay's libp2p address, ending in its peer id, from whoever runs it. Kept for the next publish.")
             onAccepted: tokenField.field.forceActiveFocus()
             onTextChanged: root.problem = ""
         }
@@ -187,7 +190,7 @@ Sheet {
             label: qsTr("Relay token")
             echoMode: TextInput.Password
             placeholderText: qsTr("None")
-            help: qsTr("Only if the relay asks for one. Left empty, the relay is asked to serve this account like anyone else.")
+            help: qsTr("Only if the relay asks for one. Left empty, the relay is asked to serve this account like anyone else. Sent only to the relay at the address above.")
             onAccepted: root.submit()
             onTextChanged: root.problem = ""
         }
