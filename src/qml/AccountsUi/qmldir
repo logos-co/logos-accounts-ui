@@ -17,7 +17,6 @@ StoreStrip 1.0 StoreStrip.qml
 Sheet 1.0 Sheet.qml
 Field 1.0 Field.qml
 Door 1.0 Door.qml
-CompactButton 1.0 CompactButton.qml
 
 AccountBar 1.0 AccountBar.qml
 SwitcherBar 1.0 SwitcherBar.qml
@@ -30,7 +29,6 @@ InstallationRow 1.0 InstallationRow.qml
 ReadingNotes 1.0 ReadingNotes.qml
 LogPanel 1.0 LogPanel.qml
 LogTable 1.0 LogTable.qml
-LogRow 1.0 LogRow.qml
 PendingBar 1.0 PendingBar.qml
 
 AddInstallationSheet 1.0 AddInstallationSheet.qml
@@ -45,3 +43,4 @@ ObserveAccountSheet 1.0 ObserveAccountSheet.qml
 AddAccountScreen 1.0 AddAccountScreen.qml
 CreateAccountScreen 1.0 CreateAccountScreen.qml
 ImportAccountScreen 1.0 ImportAccountScreen.qml
+SectionHeader 1.0 SectionHeader.qml

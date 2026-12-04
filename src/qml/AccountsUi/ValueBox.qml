@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 
 import Logos.Theme
+import Logos.Controls
 
 // A value shown in full and selectable: an address, an exported key. Wrapped
 // rather than elided, because the whole of it is the identifier and a column
@@ -20,8 +21,8 @@ Rectangle {
     RowLayout {
         id: row
         anchors.fill: parent
-        anchors.leftMargin: 10
-        anchors.rightMargin: 10
+        anchors.leftMargin: Theme.spacing.medium
+        anchors.rightMargin: Theme.spacing.medium
         spacing: Theme.spacing.small
 
         TextEdit {
@@ -37,14 +38,9 @@ Rectangle {
             color: Theme.palette.textTertiary
         }
 
-        CompactButton {
+        LogosCopyButton {
             Layout.alignment: Qt.AlignVCenter
-            text: qsTr("Copy")
-            onClicked: {
-                value.selectAll()
-                value.copy()
-                value.deselect()
-            }
+            value: root.text
         }
     }
 }

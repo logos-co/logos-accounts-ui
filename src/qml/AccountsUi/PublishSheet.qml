@@ -41,7 +41,7 @@ Sheet {
     readonly property int arrived: root.entriesBefore < 0 || root.store.busy
                                    ? 0 : root.store.entries.length - root.entriesBefore
 
-    function reset() {
+    function prepare() {
         root.entriesBefore = root.store.resolved ? root.store.entries.length : -1
         root.publishAfterRelay = false
         relayField.text = root.store.backend.relay
@@ -160,6 +160,8 @@ Sheet {
 
         LogosCheckbox {
             objectName: "publishSponsoredBox"
+            // Its label wraps rather than widen the panel.
+            Layout.fillWidth: true
             text: qsTr("Let the account relay pay the fee")
             checked: root.store.backend.sponsored
             enabled: root.awaiting === ""

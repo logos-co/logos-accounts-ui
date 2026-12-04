@@ -4,6 +4,7 @@ import QtQuick.Layouts
 
 import Logos.Theme
 import Logos.Controls
+import Logos.Layouts
 
 // The log, whole: what the store serves plus what this module has staged on
 // top of it, the budget it has spent, and the one button that sends it.
@@ -18,20 +19,17 @@ Panel {
     id: root
     spacing: Theme.spacing.medium
 
-    // The table's own budget, carried up to the window: the log is the only
-    // thing on this screen whose columns have a right answer, so it is the one
-    // that states a width and the column beside it that gives way.
-    Layout.minimumWidth: table.minimumWidth + root.horizontalPadding * 2
-
-    RowLayout {
+    // The log's name and what it holds, its size beside them while they keep
+    // their room and under them once they don't.
+    LogosItemLayout {
         Layout.fillWidth: true
         spacing: Theme.spacing.large
 
         ColumnLayout {
-            Layout.fillWidth: true
             spacing: Theme.spacing.tiny
 
-            RowLayout {
+            Flow {
+                Layout.fillWidth: true
                 spacing: Theme.spacing.small
 
                 LogosText {
@@ -71,8 +69,9 @@ Panel {
             }
         }
 
-        Meter {
-            Layout.preferredWidth: 220
+        meta: Meter {
+            Layout.fillWidth: true
+            Layout.maximumWidth: 220
             // Not a size until the account's state has landed, and not one at
             // all where no log was read: an unread account is not an empty one.
             opacity: root.store.loading || !root.store.resolved ? 0 : 1
@@ -146,28 +145,22 @@ Panel {
     // Holds the header at the top while there is no table to fill the panel.
     Item {
         Layout.fillHeight: true
-        visible: !scroller.visible
+        visible: !table.visible
     }
 
-    // The log is capped at 128 KiB, not at a screenful: a log that outgrows the
-    // panel scrolls, and the foot below stays where it is.
-    LogosScrollView {
-        id: scroller
+    // The log is capped at 128 KiB, not at a screenful: it is as tall as its
+    // entries, and the page scrolls.
+    LogTable {
+        id: table
+        objectName: "logTable"
         Layout.fillWidth: true
         Layout.fillHeight: true
+        Layout.preferredHeight: naturalHeight
         visible: root.store.entries.length > 0 || root.store.pending.length > 0
-        // The header and about three rows: squeezed past that the log reads
-        // as empty, so the screen scrolls instead.
-        Layout.minimumHeight: Math.min(table.implicitHeight, 120)
-
-        LogTable {
-            id: table
-            width: scroller.availableWidth
-            store: root.store
-            selectedIndex: root.selectedIndex
-            firstNewIndex: root.firstNewIndex
-            onSelected: (index) => root.selected(index)
-        }
+        store: root.store
+        selectedIndex: root.selectedIndex
+        firstNewIndex: root.firstNewIndex
+        onSelected: (index) => root.selected(index)
     }
 
     NoticeBar {
@@ -206,7 +199,7 @@ Panel {
     ColumnLayout {
         Layout.fillWidth: true
         visible: root.store.observing
-        spacing: 2
+        spacing: Theme.spacing.tiny
 
         LogosText {
             text: qsTr("Nothing to publish here")

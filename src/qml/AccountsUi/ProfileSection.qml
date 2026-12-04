@@ -15,8 +15,8 @@ Panel {
     signal renameRequested()
 
     id: root
-    padding: 14
-    horizontalPadding: 18
+    padding: Theme.spacing.medium
+    horizontalPadding: Theme.spacing.large
     spacing: Theme.spacing.small
 
     // Why the account has no name on screen, which for an observed account is
@@ -52,13 +52,13 @@ Panel {
         RowLayout {
             Layout.fillWidth: true
             Layout.preferredHeight: 32
-            spacing: 10
+            spacing: Theme.spacing.medium
 
             LogosText {
                 text: Fmt.index(aliasRow.entryIndex)
                 textFormat: Text.PlainText
                 font.family: Theme.typography.mono
-                font.pixelSize: 11
+                font.pixelSize: Theme.typography.secondaryText
                 color: Theme.palette.textTertiary
             }
             LogosText {
@@ -82,21 +82,16 @@ Panel {
         }
     }
 
-    RowLayout {
+    SectionHeader {
         Layout.fillWidth: true
-        spacing: 10
+        title: qsTr("Profile")
 
-        LogosText {
-            text: qsTr("Profile")
-            textFormat: Text.PlainText
-            font.pixelSize: Theme.typography.subtitleText
-            font.weight: Theme.typography.weightBold
-        }
         ContextChip { text: "profile" }
-        Item { Layout.fillWidth: true }
-        CompactButton {
+
+        trailing: LogosButton {
             objectName: "displayNameButton"
             visible: root.store.managed
+            compact: true
             text: root.store.displayName !== "" ? qsTr("Change name") : qsTr("Set a name")
             enabled: !root.store.busy
             onClicked: root.renameRequested()
@@ -112,7 +107,7 @@ Panel {
 
     Subsection {
         Layout.fillWidth: true
-        Layout.topMargin: 2
+        Layout.topMargin: Theme.spacing.tiny
         label: qsTr("Display name")
         context: "profile.displayname"
     }
@@ -120,7 +115,7 @@ Panel {
     RowLayout {
         Layout.fillWidth: true
         Layout.minimumHeight: 28
-        spacing: 10
+        spacing: Theme.spacing.medium
 
         LogosText {
             readonly property bool named: root.store.displayName !== ""
@@ -146,7 +141,7 @@ Panel {
             text: qsTr("entry %1").arg(Fmt.index(root.store.nameIndex))
             textFormat: Text.PlainText
             font.family: Theme.typography.mono
-            font.pixelSize: 11
+            font.pixelSize: Theme.typography.secondaryText
             color: Theme.palette.textTertiary
         }
         Item { Layout.fillWidth: true }
@@ -154,7 +149,7 @@ Panel {
 
     Subsection {
         Layout.fillWidth: true
-        Layout.topMargin: 2
+        Layout.topMargin: Theme.spacing.tiny
         visible: root.aliases > 0
         label: qsTr("Previous names · %1").arg(root.aliases)
     }
