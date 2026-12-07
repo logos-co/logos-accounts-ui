@@ -198,4 +198,19 @@ test("narrow width: widened again, the sections and the log are side by side", a
   await nothingPastTheEdge(app, "the account screen");
 });
 
+// The room past what the sections read at goes to the log.
+test("narrow width: side by side, the log is the wider", async (app) => {
+  await evalOn(app, "managePane", "view.width = 1280");
+  try {
+    await app.waitFor(async () => {
+      const sections = await evalOn(app, "manageSections", "width");
+      const log = await evalOn(app, "manageLog", "width");
+      if (sections > 520) throw new Error(`sections ${sections} wide`);
+      if (log <= sections) throw new Error(`log ${log} beside sections ${sections}`);
+    }, { timeout: 5000, interval: 250, description: "the log wider than the sections" });
+  } finally {
+    await evalOn(app, "managePane", "view.width = 1100");
+  }
+});
+
 run();

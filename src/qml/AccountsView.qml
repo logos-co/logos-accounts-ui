@@ -202,7 +202,7 @@ Item {
     }
 
     // The account bar over the sections and the log: side by side while both
-    // keep a usable width, the sections the wider; otherwise the sections
+    // keep a usable width, the log the wider; otherwise the sections
     // above the log. The page scrolls down, never sideways.
     LogosScrollView {
         id: manageScroller
@@ -244,14 +244,35 @@ Item {
                 onForgetRequested: forgetAccountSheet.open()
             }
 
-            LogosCardPair {
+            // Not LogosCardPair: it gives its first card two thirds, and here
+            // the sections keep the width they read at while the log takes the
+            // rest. Measured on the pane, as the grid's own width follows it.
+            GridLayout {
                 id: pair
                 objectName: "managePair"
-                Layout.fillWidth: true
 
-                // The main card, first when stacked: what is changed comes
-                // before the log that publishes it.
-                main: ColumnLayout {
+                readonly property int sectionsMinimumWidth: 320
+                readonly property int sectionsMaximumWidth: 520
+                readonly property int logMinimumWidth: 400
+                readonly property bool sideBySide:
+                    managePane.width >= sectionsMinimumWidth + columnSpacing + logMinimumWidth
+
+                Layout.fillWidth: true
+                columns: sideBySide ? 2 : 1
+                columnSpacing: Theme.spacing.large
+                rowSpacing: Theme.spacing.large
+
+                // First when stacked: what is changed comes before the log
+                // that publishes it.
+                ColumnLayout {
+                    objectName: "manageSections"
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    // Below the minimum the installation list cuts the keys it
+                    // shows; without the maximum it takes the log's room.
+                    Layout.minimumWidth: pair.sideBySide ? pair.sectionsMinimumWidth : 0
+                    Layout.preferredWidth: pair.sideBySide ? pair.sectionsMaximumWidth : -1
+                    Layout.maximumWidth: pair.sideBySide ? pair.sectionsMaximumWidth : Number.POSITIVE_INFINITY
                     spacing: Theme.spacing.medium
 
                     ProfileSection {
@@ -288,7 +309,10 @@ Item {
                     Item { Layout.fillHeight: true }
                 }
 
-                side: LogPanel {
+                LogPanel {
+                    objectName: "manageLog"
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
                     store: store
                     selectedIndex: view.selectedIndex
                     firstNewIndex: store.backend ? store.backend.firstNewIndex : -1
