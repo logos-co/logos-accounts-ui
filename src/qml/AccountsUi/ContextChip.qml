@@ -28,7 +28,7 @@ Rectangle {
         textFormat: Text.PlainText
         elide: Text.ElideRight
         font.family: Theme.typography.mono
-        font.pixelSize: 11
+        font.pixelSize: Theme.typography.secondaryText
         color: Theme.palette.textSecondary
     }
 }

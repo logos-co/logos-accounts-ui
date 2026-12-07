@@ -22,7 +22,7 @@ Rectangle {
     signal removeRequested()
 
     id: root
-    implicitHeight: 44
+    implicitHeight: Theme.size.touchTarget
     radius: Theme.spacing.radiusMedium
     color: root.current ? Qt.rgba(Theme.palette.primary.r, Theme.palette.primary.g,
                                   Theme.palette.primary.b, 0.14)
@@ -42,8 +42,8 @@ Rectangle {
 
     RowLayout {
         anchors.fill: parent
-        anchors.leftMargin: 10
-        anchors.rightMargin: 8
+        anchors.leftMargin: Theme.spacing.medium
+        anchors.rightMargin: Theme.spacing.small
         spacing: Theme.spacing.small
 
         LogosText {

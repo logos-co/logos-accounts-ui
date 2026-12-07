@@ -31,6 +31,8 @@ Item {
     // The popup is the one place that knows whether it is up, since the close
     // policy can take it down without asking anything here.
     readonly property bool open: popover.visible
+    // Exposed for inspection (e.g., from tests). Read-only.
+    readonly property alias menu: popover
 
     Rectangle {
         id: bar
@@ -43,14 +45,14 @@ Item {
         MouseArea {
             anchors.fill: parent
             cursorShape: Qt.PointingHandCursor
-            onClicked: popover.visible ? popover.close() : popover.open()
+            onClicked: popover.visible ? popover.close() : popover.popupUnder(bar)
         }
 
         RowLayout {
             id: content
             anchors.fill: parent
-            anchors.leftMargin: 14
-            anchors.rightMargin: 12
+            anchors.leftMargin: Theme.spacing.medium
+            anchors.rightMargin: Theme.spacing.medium
             spacing: Theme.spacing.medium
 
             ColumnLayout {
@@ -84,7 +86,7 @@ Item {
                 LogosText {
                     text: Fmt.plural(root.store.accounts.length, qsTr("account"), qsTr("accounts"))
                     textFormat: Text.PlainText
-                    font.pixelSize: 11
+                    font.pixelSize: Theme.typography.secondaryText
                     color: Theme.palette.textTertiary
                 }
             }
@@ -108,31 +110,25 @@ Item {
         }
     }
 
-    Popup {
+    // A dropdown under the bar, at most 420 wide; in a phone-wide window a
+    // sheet across the bottom, as every design-system menu is.
+    LogosMenu {
         id: popover
-        y: bar.height + Theme.spacing.small
-        width: 420
-        padding: 6
-        // OutsideParent, not Outside: the bar is this popup's parent, so a
-        // click on it is left to the toggle above rather than closing here and
-        // reopening there.
+        objectName: "accountSwitcherMenu"
+        // OutsideParent, not Outside: the bar is in this menu's parent, so a
+        // press on it is left to the toggle above rather than closing here
+        // and reopening there.
         closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutsideParent
-        // Escape reaches a popup only while it holds the focus.
-        focus: true
 
-        background: Rectangle {
-            color: Theme.palette.backgroundSecondary
-            border.width: 1
-            border.color: Theme.palette.border
-            radius: Theme.spacing.radiusLarge
-        }
+        // After the menu has placed itself: as a sheet it is the window's
+        // width, and that is left alone.
+        onAboutToShow: if (!sheet) width = Math.min(420, root.Window.width - 2 * Theme.spacing.small)
 
-        contentItem: ColumnLayout {
-            id: list
-            spacing: 2
+        ColumnLayout {
+            spacing: Theme.spacing.tiny
 
-            // A module with many accounts scrolls rather than growing a
-            // popover past the window it is drawn in.
+            // A module with many accounts scrolls rather than growing the
+            // menu past the window it is drawn in.
             LogosScrollView {
                 id: roster
                 Layout.fillWidth: true
@@ -141,18 +137,18 @@ Item {
                 ColumnLayout {
                     id: rosterColumn
                     width: roster.availableWidth
-                    spacing: 2
+                    spacing: Theme.spacing.tiny
 
                     // An empty group draws nothing at all: a heading over no
                     // rows teaches the word without showing the thing.
                     ColumnLayout {
                         Layout.fillWidth: true
                         visible: root.store.managedAccounts.length > 0
-                        spacing: 2
+                        spacing: Theme.spacing.tiny
 
                         RowLayout {
                             Layout.fillWidth: true
-                            Layout.leftMargin: 10
+                            Layout.leftMargin: Theme.spacing.medium
                             Layout.topMargin: Theme.spacing.tiny
                             spacing: Theme.spacing.small
 
@@ -189,11 +185,11 @@ Item {
                     ColumnLayout {
                         Layout.fillWidth: true
                         visible: root.store.observedAccounts.length > 0
-                        spacing: 2
+                        spacing: Theme.spacing.tiny
 
                         RowLayout {
                             Layout.fillWidth: true
-                            Layout.leftMargin: 10
+                            Layout.leftMargin: Theme.spacing.medium
                             Layout.topMargin: Theme.spacing.tiny
                             spacing: Theme.spacing.small
 
@@ -228,36 +224,19 @@ Item {
                     }
                 }
             }
+        }
 
-            Rectangle {
-                Layout.fillWidth: true
-                Layout.topMargin: Theme.spacing.tiny
-                implicitHeight: 1
-                color: Theme.palette.borderSubtle
-            }
+        LogosMenuSeparator {}
 
-            RowLayout {
-                Layout.margins: Theme.spacing.tiny
-                spacing: Theme.spacing.small
-
-                LogosButton {
-                    objectName: "addAccountButton"
-                    text: qsTr("Add an account")
-                    onClicked: {
-                        popover.close()
-                        root.addAccountRequested()
-                    }
-                }
-                LogosButton {
-                    objectName: "observeAccountButton"
-                    text: qsTr("Observe an account")
-                    onClicked: {
-                        popover.close()
-                        root.observeAccountRequested()
-                    }
-                }
-                Item { Layout.fillWidth: true }
-            }
+        LogosMenuItem {
+            objectName: "addAccountButton"
+            text: qsTr("Add an account")
+            onTriggered: root.addAccountRequested()
+        }
+        LogosMenuItem {
+            objectName: "observeAccountButton"
+            text: qsTr("Observe an account")
+            onTriggered: root.observeAccountRequested()
         }
     }
 }

@@ -17,25 +17,20 @@ Panel {
     signal selected(int index)
 
     id: root
-    padding: 14
-    horizontalPadding: 18
+    padding: Theme.spacing.medium
+    horizontalPadding: Theme.spacing.large
     spacing: Theme.spacing.small
 
-    RowLayout {
+    SectionHeader {
         Layout.fillWidth: true
-        spacing: 10
+        title: qsTr("Chat")
 
-        LogosText {
-            text: qsTr("Chat")
-            textFormat: Text.PlainText
-            font.pixelSize: Theme.typography.subtitleText
-            font.weight: Theme.typography.weightBold
-        }
         ContextChip { text: "chat" }
-        Item { Layout.fillWidth: true }
-        CompactButton {
+
+        trailing: LogosButton {
             objectName: "addInstallationButton"
             visible: root.store.managed
+            compact: true
             text: qsTr("Add installation")
             variant: LogosButton.Variant.Primary
             enabled: !root.store.busy && root.store.unreadable === ""
@@ -50,7 +45,7 @@ Panel {
 
     InstallationList {
         Layout.fillWidth: true
-        Layout.topMargin: 2
+        Layout.topMargin: Theme.spacing.tiny
         store: root.store
         selectedIndex: root.selectedIndex
         onSelected: (index) => root.selected(index)

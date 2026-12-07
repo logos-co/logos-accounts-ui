@@ -3,6 +3,7 @@ import QtQuick.Layouts
 
 import Logos.Theme
 import Logos.Controls
+import Logos.Layouts
 
 // The account itself, across the screen: which one, its address, and what can
 // be done to it. Every section under it is one of its namespaces, so choosing
@@ -20,98 +21,109 @@ ColumnLayout {
     signal forgetRequested()
 
     id: root
-    spacing: 6
+    spacing: Theme.spacing.small
 
     readonly property bool switcherOpen: selector.open
 
     Panel {
         Layout.fillWidth: true
-        padding: 10
-        horizontalPadding: 16
+        padding: Theme.spacing.medium
+        horizontalPadding: Theme.spacing.large
 
-        // When the bar runs short the selector and the address give way, the
-        // name eliding and the address wrapping, and every control keeps its
-        // size.
-        RowLayout {
+        // Which account and its address on the first line; what it is and
+        // what can be done to it at the end of that line while there is room,
+        // and under it once there isn't.
+        LogosItemLayout {
+            id: line
             Layout.fillWidth: true
             spacing: Theme.spacing.large
+            minimumContentWidth: account.naturalWidth
 
-            SwitcherBar {
-                id: selector
-                Layout.fillWidth: true
-                Layout.minimumWidth: Math.min(naturalWidth, 180)
-                Layout.maximumWidth: Math.min(implicitWidth, 360)
-                store: root.store
-                onAddAccountRequested: root.addAccountRequested()
-                onObserveAccountRequested: root.observeAccountRequested()
-            }
+            // The address beside the selector while both keep their room.
+            LogosItemLayout {
+                id: account
+                // The selector and the address, side by side.
+                readonly property real naturalWidth: Math.min(selector.naturalWidth, 180)
+                                                     + address.minimumWidth + spacing
+                spacing: Theme.spacing.large
+                minimumContentWidth: Math.min(selector.naturalWidth, 180)
 
-            Rectangle {
-                Layout.fillHeight: true
-                Layout.topMargin: 2
-                Layout.bottomMargin: 2
-                implicitWidth: 1
-                color: Theme.palette.borderSubtle
-            }
-
-            ColumnLayout {
-                Layout.fillWidth: true
-                Layout.maximumWidth: implicitWidth
-                Layout.minimumWidth: 200
-                spacing: Theme.spacing.tiny
-
-                Eyebrow { label: qsTr("Address") }
-                ValueBox {
-                    Layout.fillWidth: true
-                    text: root.store.address
+                SwitcherBar {
+                    id: selector
+                    Layout.maximumWidth: Math.min(implicitWidth, 360)
+                    store: root.store
+                    onAddAccountRequested: root.addAccountRequested()
+                    onObserveAccountRequested: root.observeAccountRequested()
                 }
+
+                meta: [
+                    ColumnLayout {
+                        id: address
+                        readonly property real minimumWidth: 200
+                        Layout.fillWidth: true
+                        // Two lines beside the selector, as many as it takes under it.
+                        Layout.preferredWidth: Math.min(implicitWidth, 320)
+                        Layout.maximumWidth: implicitWidth
+                        spacing: Theme.spacing.tiny
+
+                        Eyebrow { label: qsTr("Address") }
+                        ValueBox {
+                            Layout.fillWidth: true
+                            text: root.store.address
+                        }
+                    }
+                ]
             }
 
-            Item { Layout.fillWidth: true }
-
-            Badge {
-                visible: root.store.managed && root.store.renaming
-                tone: "pending"
-                text: root.store.publishedName !== "" ? qsTr("Rename pending")
-                                                      : qsTr("Name pending")
-            }
-            Badge {
-                tone: root.store.managed && root.store.isProtected && !root.store.locked
-                      ? "success" : "neutral"
-                text: root.store.observing ? qsTr("Read only")
-                    : !root.store.isProtected ? qsTr("No password")
-                    : root.store.locked ? qsTr("Locked")
-                    : qsTr("Unlocked")
-            }
-            CompactButton {
-                objectName: "unlockButton"
-                visible: root.store.managed && root.store.locked
-                text: qsTr("Unlock")
-                variant: LogosButton.Variant.Primary
-                enabled: !root.store.busy
-                onClicked: root.unlockRequested()
-            }
-            CompactButton {
-                objectName: "exportKeyButton"
-                visible: root.store.managed
-                text: qsTr("Export key")
-                enabled: !root.store.busy
-                onClicked: root.exportRequested()
-            }
-            CompactButton {
-                objectName: "forgetAccountButton"
-                visible: root.store.managed
-                text: qsTr("Forget account")
-                enabled: !root.store.busy
-                onClicked: root.forgetRequested()
-            }
-            CompactButton {
-                objectName: "stopObservingButton"
-                visible: root.store.observing
-                text: qsTr("Stop observing")
-                enabled: !root.store.busy
-                onClicked: root.store.backend.stopObserving(root.store.address)
-            }
+            meta: [
+                Badge {
+                    visible: root.store.managed && root.store.renaming
+                    tone: "pending"
+                    text: root.store.publishedName !== "" ? qsTr("Rename pending")
+                                                          : qsTr("Name pending")
+                },
+                Badge {
+                    tone: root.store.managed && root.store.isProtected && !root.store.locked
+                          ? "success" : "neutral"
+                    text: root.store.observing ? qsTr("Read only")
+                        : !root.store.isProtected ? qsTr("No password")
+                        : root.store.locked ? qsTr("Locked")
+                        : qsTr("Unlocked")
+                },
+                LogosButton {
+                    objectName: "unlockButton"
+                    visible: root.store.managed && root.store.locked
+                    compact: true
+                    text: qsTr("Unlock")
+                    variant: LogosButton.Variant.Primary
+                    enabled: !root.store.busy
+                    onClicked: root.unlockRequested()
+                },
+                LogosButton {
+                    objectName: "exportKeyButton"
+                    visible: root.store.managed
+                    compact: true
+                    text: qsTr("Export key")
+                    enabled: !root.store.busy
+                    onClicked: root.exportRequested()
+                },
+                LogosButton {
+                    objectName: "forgetAccountButton"
+                    visible: root.store.managed
+                    compact: true
+                    text: qsTr("Forget account")
+                    enabled: !root.store.busy
+                    onClicked: root.forgetRequested()
+                },
+                LogosButton {
+                    objectName: "stopObservingButton"
+                    visible: root.store.observing
+                    compact: true
+                    text: qsTr("Stop observing")
+                    enabled: !root.store.busy
+                    onClicked: root.store.backend.stopObserving(root.store.address)
+                }
+            ]
         }
     }
 

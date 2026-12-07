@@ -17,7 +17,7 @@ LogosScrollView {
     // Taller than the screen, the panel scrolls rather than lose its ends.
     // The range is the panel's alone: one that reads the view's size is a
     // binding loop.
-    contentHeight: panel.implicitHeight + 48
+    contentHeight: panel.implicitHeight + 2 * Theme.spacing.xlarge
 
     // A click makes the checkbox write its own `checked`, so the box is where
     // this choice lives and the screen reads it from there.
@@ -59,10 +59,10 @@ LogosScrollView {
     Panel {
         id: panel
         x: (parent.width - width) / 2
-        y: Math.max(24, (root.availableHeight - height) / 2)
-        width: Math.min(640, parent.width - 48)
-        padding: Theme.spacing.xxlarge
-        horizontalPadding: Theme.spacing.xxlarge
+        y: Math.max(Theme.spacing.xlarge, (root.availableHeight - height) / 2)
+        width: Math.min(640, parent.width - 2 * Theme.pageMargin(parent.width))
+        padding: Theme.pageMargin(width)
+        horizontalPadding: Theme.pageMargin(width)
         spacing: Theme.spacing.medium
 
         LogosText {
@@ -91,6 +91,8 @@ LogosScrollView {
 
         LogosCheckbox {
             id: passwordBox
+            // Its label wraps rather than widen the panel.
+            Layout.fillWidth: true
             Layout.topMargin: Theme.spacing.small
             text: qsTr("Protect this account with a password")
             checked: true
@@ -144,17 +146,16 @@ LogosScrollView {
             color: Theme.palette.error
         }
 
-        RowLayout {
+        LogosButtonRow {
             Layout.fillWidth: true
             Layout.topMargin: Theme.spacing.small
-            spacing: Theme.spacing.small
-
-            LogosButton {
+            // A row while both fit: the panel is narrower than a page.
+            stackOnPhone: false
+            leftActions: LogosButton {
                 text: qsTr("Back")
                 onClicked: root.cancelled()
             }
-            Item { Layout.fillWidth: true }
-            LogosButton {
+            rightActions: LogosButton {
                 objectName: "createAccountSubmit"
                 text: qsTr("Create account")
                 variant: LogosButton.Variant.Primary

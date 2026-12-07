@@ -19,7 +19,7 @@ Sheet {
     backend: root.store.backend
     input: password.field
 
-    function reset() {
+    function prepare() {
         password.text = ""
     }
 

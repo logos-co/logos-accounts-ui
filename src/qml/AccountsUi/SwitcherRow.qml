@@ -51,8 +51,8 @@ Rectangle {
 
     RowLayout {
         anchors.fill: parent
-        anchors.leftMargin: 10
-        anchors.rightMargin: 10
+        anchors.leftMargin: Theme.spacing.medium
+        anchors.rightMargin: Theme.spacing.medium
         spacing: Theme.spacing.medium
 
         ColumnLayout {
@@ -76,7 +76,7 @@ Rectangle {
                 Layout.fillWidth: true
                 font.family: root.name !== "" ? Theme.typography.mono
                                               : Theme.typography.publicSans
-                font.pixelSize: 11
+                font.pixelSize: Theme.typography.secondaryText
                 color: Theme.palette.textTertiary
             }
         }

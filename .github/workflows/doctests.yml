@@ -85,6 +85,14 @@ jobs:
           sha="${{ steps.commit.outputs.sha }}"
           nix build --no-link "github:logos-co/logos-accounts-ui${sha:+/$sha}#walkthrough"
 
+      # Basecamp master, which the app's runner would otherwise build as the app
+      # starts, inside the specs' launch waits; LOGOS_BASECAMP_DEV hands it over.
+      - name: Build the Basecamp the app runs in
+        shell: bash
+        run: |
+          nix build "github:logos-co/logos-basecamp#dev" -o "$RUNNER_TEMP/basecamp-dev"
+          echo "LOGOS_BASECAMP_DEV=$RUNNER_TEMP/basecamp-dev/bin/logos-basecamp-dev" >> "$GITHUB_ENV"
+
       - name: Run doc-tests
         shell: bash
         run: |
@@ -154,6 +162,14 @@ jobs:
       # The host links against system OpenGL, which a bare runner does not have.
       - name: Install GL libraries
         run: sudo apt-get update && sudo apt-get install -y libopengl0 libglx0 libgl1 libegl1
+
+      # Basecamp master, which the app's runner would otherwise build as the app
+      # starts, inside the specs' launch waits; LOGOS_BASECAMP_DEV hands it over.
+      - name: Build the Basecamp the app runs in
+        shell: bash
+        run: |
+          nix build "github:logos-co/logos-basecamp#dev" -o "$RUNNER_TEMP/basecamp-dev"
+          echo "LOGOS_BASECAMP_DEV=$RUNNER_TEMP/basecamp-dev/bin/logos-basecamp-dev" >> "$GITHUB_ENV"
 
       # FLAKE defaults to the checked-out tree, which on a pull request is the
       # merge commit: the pictures show what merging would publish.
