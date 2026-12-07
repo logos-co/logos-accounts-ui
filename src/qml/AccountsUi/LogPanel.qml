@@ -164,12 +164,19 @@ Panel {
     }
 
     NoticeBar {
+        id: logNotice
+        objectName: "logNotice"
         Layout.fillWidth: true
         visible: root.store.backend.noticeKind !== ""
         tone: root.store.backend.noticeKind
         title: root.store.backend.noticeTitle
         body: root.store.backend.noticeBody
-        onDismissed: root.store.backend.dismissNotice()
+        // The backend's notice shows it, through `visible`. The ✕ (hide()) also clears `shown`,
+        // and does nothing while it is false: set it back, so a later notice's ✕ works too.
+        onDismissed: {
+            logNotice.shown = true
+            root.store.backend.dismissNotice()
+        }
     }
 
     StoreStrip {
