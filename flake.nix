@@ -51,8 +51,12 @@
       # library and the plugin that links it are versioned by one commit.
       accountCore = system:
         let
-          pkgs = (common.mkPkgs system).extend rust-overlay.overlays.default;
-          rust = pkgs.pkgsBuildHost.rust-bin.stable."1.93.0".minimal.override {
+          pkgs = common.mkPkgs system;
+          # rust-bin from the build system, as the builder does for
+          # nix.rust.toolchain: extending the mingw set with the overlay
+          # rebuilds its build tools from source, and sqlite fails there.
+          bpkgs = common.mkPkgsWith [ rust-overlay.overlays.default ] (common.buildSystemFor system);
+          rust = bpkgs.rust-bin.stable."1.93.0".minimal.override {
             targets = [ pkgs.stdenv.hostPlatform.rust.rustcTarget ];
           };
           rustPlatform = pkgs.makeRustPlatform { cargo = rust; rustc = rust; };

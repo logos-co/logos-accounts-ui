@@ -25,3 +25,10 @@ logos_module(
     INCLUDE_DIRS
         src
 )
+
+# Windows imports Rust's std leaves to the final link of a staticlib (same
+# list LogosModule.cmake uses for codegen.rust modules).
+if(WIN32)
+    target_link_libraries(${MODULE_NAME}_module_plugin PRIVATE
+        ws2_32 bcrypt ntdll userenv synchronization advapi32)
+endif()
