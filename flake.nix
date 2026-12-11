@@ -34,10 +34,10 @@
       lib = logos-module-builder.inputs.nixpkgs.lib;
 
       # The archive is linked into the plugin, so it has to reach every target
-      # the plugin does. x86_64-windows is the builder's cross pseudo-system,
-      # and common.mkPkgs is what routes it to logos-nix's mingw package set --
-      # nixpkgs.legacyPackages has no such attribute.
-      targets = common.systems ++ [ "x86_64-windows" ];
+      # the plugin does. There is no x86_64-windows target: the LEZ crates the
+      # registry client uses (lee, lee_core) pull in risc0-zkvm, whose prover
+      # client is Unix-only.
+      targets = common.systems;
 
       # The account write path.
       #
@@ -133,21 +133,20 @@
           '';
         };
 
-      # x86_64-windows is the builder's cross pseudo-system: nixpkgs has no such
-      # package set, and there is nothing here to run a headless walkthrough on,
-      # so it gets the base outputs unchanged.
-      runnable = system: lib.hasSuffix "-linux" system || lib.hasSuffix "-darwin" system;
-
       withWalkthrough = attr: entry: builtins.mapAttrs
-        (system: outputs:
-          if runnable system then outputs // { walkthrough = entry system; } else outputs)
+        (system: outputs: outputs // { walkthrough = entry system; })
         attr;
+
+      # The builder adds x86_64-windows to every module; see `targets`.
+      noWindows = attrs: removeAttrs attrs [ "x86_64-windows" ];
     in
     base // {
-      apps = withWalkthrough base.apps
+      apps = withWalkthrough (noWindows base.apps)
         (system: { type = "app"; program = "${walkthroughRunner system}/bin/accounts-ui-walkthrough"; });
       # Also a package so `nix build .#walkthrough` resolves: the doc-test runner
       # pre-builds its launch target that way to warm the store before the run.
-      packages = withWalkthrough base.packages walkthroughRunner;
+      packages = withWalkthrough (noWindows base.packages) walkthroughRunner;
+      checks = noWindows base.checks;
+      devShells = noWindows base.devShells;
     };
 }
